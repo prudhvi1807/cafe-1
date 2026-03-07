@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 import { MenuItem, Order, CartItem, OrderStatus, PaymentMethod, AnalyticsData, Table, CafeFeatures, Cafe, Role } from '../types';
 import { useAuth } from './AuthContext';
 import { db } from '../lib/firebase';
-import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, query, where, getDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp } from 'firebase/firestore';
 
 interface StoreContextType {
   menu: MenuItem[];
@@ -161,8 +161,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [menuAll, activeCafeId, isSuperAdmin]);
 
   const orders = useMemo(() => {
-    if (isSuperAdmin && !activeCafeId) return ordersAll;
-    return ordersAll.filter(o => o.cafeId === activeCafeId);
+    const list = (isSuperAdmin && !activeCafeId) ? ordersAll : ordersAll.filter(o => o.cafeId === activeCafeId);
+    return list.sort((a, b) => {
+      const timeA = a.createdAt?.toMillis?.() || a.createdAt || 0;
+      const timeB = b.createdAt?.toMillis?.() || b.createdAt || 0;
+      return timeB - timeA;
+    });
   }, [ordersAll, activeCafeId, isSuperAdmin]);
 
   const tables = useMemo(() => {
@@ -252,7 +256,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const orderId = `ORD-${Date.now().toString().slice(-4)}`;
 
-    const newOrder: Order = {
+    const newOrder: any = {
       id: orderId,
       cafeId: activeCafeId,
       items: [...cart],
@@ -260,17 +264,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       status: OrderStatus.PENDING,
       paymentMethod,
       customerName: customerName || 'Guest',
-      customerPhone,
-      deliveryAddress,
-      tableNumber,
-      timestamp: Date.now(),
+      createdAt: serverTimestamp(),
       isPaid: false
     };
 
-    await setDoc(doc(db, 'orders', orderId), newOrder);
-    setMyOrderIds(prev => [orderId, ...prev]);
-    clearCart();
-    return newOrder;
+    if (customerPhone) newOrder.customerPhone = customerPhone;
+    if (deliveryAddress) newOrder.deliveryAddress = deliveryAddress;
+    if (tableNumber) newOrder.tableNumber = tableNumber;
+
+    try {
+      await setDoc(doc(db, 'orders', orderId), newOrder as Order);
+      setMyOrderIds(prev => [orderId, ...prev]);
+      clearCart();
+      return newOrder;
+    } catch (error) {
+      console.error("Firebase write error (Permissions likely denied):", error);
+      throw error;
+    }
   };
 
   const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
@@ -309,11 +319,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
+    const getTime = (t: any) => t?.toMillis?.() || t || Date.now();
+
     const validOrders = orders.filter(o => o.status !== OrderStatus.CANCELLED);
     const completedOrders = orders.filter(o => o.status === OrderStatus.COMPLETED);
 
-    const todayOrders = validOrders.filter(o => o.timestamp >= startOfDay);
-    const todayCompleted = completedOrders.filter(o => o.timestamp >= startOfDay);
+    const todayOrders = validOrders.filter(o => getTime(o.createdAt) >= startOfDay);
+    const todayCompleted = completedOrders.filter(o => getTime(o.createdAt) >= startOfDay);
 
     const todayEarnings = todayCompleted.reduce((sum, o) => sum + o.totalAmount, 0);
     const totalEarnings = completedOrders.reduce((sum, o) => sum + o.totalAmount, 0);

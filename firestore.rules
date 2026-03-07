@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    function isSuperAdmin() {
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN';
+    }
+
+    function isCafeOwner(cafeId) {
+      return request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.cafeId == cafeId;
+    }
+
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId || isSuperAdmin();
+    }
+
+    match /cafes/{cafeId} {
+      allow read: if true; 
+      allow write: if isSuperAdmin() || isCafeOwner(cafeId);
+    }
+    
+    match /cafeFeatures/{featureId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    match /menuItems/{itemId} {
+      allow read: if true; 
+      allow write: if isSuperAdmin() || (request.auth != null && isCafeOwner(request.resource.data.cafeId));
+      allow update, delete: if isSuperAdmin() || (request.auth != null && isCafeOwner(resource.data.cafeId));
+    }
+
+    match /tables/{tableId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || (request.auth != null && isCafeOwner(request.resource.data.cafeId));
+      allow update, delete: if isSuperAdmin() || (request.auth != null && isCafeOwner(resource.data.cafeId));
+    }
+
+    match /orders/{orderId} {
+      // Customers (unauthenticated) can create and track orders
+      allow create: if true; 
+      allow read: if true;
+      // Only owners/admin can update/cancel/edit orders
+      allow update, delete: if isSuperAdmin() || (request.auth != null && isCafeOwner(resource.data.cafeId));
+    }
+  }
+}

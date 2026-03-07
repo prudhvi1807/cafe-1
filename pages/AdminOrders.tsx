@@ -73,7 +73,7 @@ export const AdminOrders: React.FC = () => {
             <div className="flex-1">
               <div className="flex items-center gap-3 mb-2">
                 <span className="font-mono text-cafe-accent font-bold text-lg">{order.id}</span>
-                <span className="text-cafe-muted text-sm">• {formatDistanceToNow(order.timestamp, { addSuffix: true })}</span>
+                <span className="text-cafe-muted text-sm">• {formatDistanceToNow(order.createdAt?.toDate?.() || new Date(order.createdAt || Date.now()), { addSuffix: true })}</span>
                 <span className={`px-2 py-0.5 rounded text-xs font-bold uppercase border ${getStatusColor(order.status)}`}>
                   {order.status}
                 </span>

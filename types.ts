@@ -92,7 +92,7 @@ export interface Order {
   customerName?: string; // Optional for walk-ins
   customerPhone?: string; // Contact number
   deliveryAddress?: string; // Delivery address for parcels
-  timestamp: number;
+  createdAt: any; // Firebase Timestamp or serverTimestamp()
   isPaid: boolean;
 }
 

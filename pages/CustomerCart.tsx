@@ -26,29 +26,37 @@ export const CustomerCart: React.FC<Props> = ({ onBack }) => {
   const isAddressValid = address.trim().length > 0;
   const isFormValid = isPhoneValid && isAddressValid;
 
-  const handleStartOrder = () => {
+  const handleStartOrder = async () => {
     if (tableNumber) {
-      placeOrder(paymentMethod, 'Dine-in Guest', undefined, undefined, tableNumber);
-      setOrderComplete(true);
-      setTimeout(() => {
-        setOrderComplete(false);
-        onBack();
-      }, 3000);
+      try {
+        await placeOrder(paymentMethod, 'Dine-in Guest', undefined, undefined, tableNumber);
+        setOrderComplete(true);
+        setTimeout(() => {
+          setOrderComplete(false);
+          onBack();
+        }, 3000);
+      } catch (error) {
+        alert("Failed to place order! If you are the admin, please check your Firebase Firestore Security Rules.");
+      }
     } else {
       setShowParcelModal(true);
     }
   };
 
-  const handleConfirmOrder = () => {
+  const handleConfirmOrder = async () => {
     if (!isFormValid) return;
 
-    placeOrder(paymentMethod, 'Customer', phone, address);
-    setShowParcelModal(false);
-    setOrderComplete(true);
-    setTimeout(() => {
-      setOrderComplete(false);
-      onBack();
-    }, 3000);
+    try {
+      await placeOrder(paymentMethod, 'Customer', phone, address);
+      setShowParcelModal(false);
+      setOrderComplete(true);
+      setTimeout(() => {
+        setOrderComplete(false);
+        onBack();
+      }, 3000);
+    } catch (error) {
+      alert("Failed to place order! If you are the admin, please check your Firebase Firestore Security Rules.");
+    }
   };
 
   if (orderComplete) {

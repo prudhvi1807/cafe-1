@@ -19,7 +19,10 @@ export const AdminDashboard: React.FC = () => {
       const dayStart = date.setHours(0, 0, 0, 0);
       const dayEnd = date.setHours(23, 59, 59, 999);
 
-      const dayOrders = orders.filter(o => o.timestamp >= dayStart && o.timestamp <= dayEnd && o.status === OrderStatus.COMPLETED);
+      const dayOrders = orders.filter(o => {
+        const t = o.createdAt?.toMillis?.() || o.createdAt || Date.now();
+        return t >= dayStart && t <= dayEnd && o.status === OrderStatus.COMPLETED;
+      });
       const amount = dayOrders.reduce((sum, o) => sum + o.totalAmount, 0);
 
       data.push({

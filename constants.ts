@@ -295,32 +295,32 @@ const generatePastOrders = (): Order[] => {
   return [
     {
       id: 'ORD-1001',
-    cafeId: 'cafe-1',
+      cafeId: 'cafe-1',
       items: [{ ...INITIAL_MENU[0], quantity: 2 }, { ...INITIAL_MENU[5], quantity: 1 }],
       totalAmount: 370,
       status: OrderStatus.COMPLETED,
       paymentMethod: PaymentMethod.UPI,
-      timestamp: now - (day * 0.1), // Today
+      createdAt: now - (day * 0.1), // Today
       isPaid: true
     },
     {
       id: 'ORD-1002',
-    cafeId: 'cafe-1',
+      cafeId: 'cafe-1',
       items: [{ ...INITIAL_MENU[2], quantity: 1 }, { ...INITIAL_MENU[15], quantity: 1 }],
       totalAmount: 175,
       status: OrderStatus.COMPLETED,
       paymentMethod: PaymentMethod.CASH,
-      timestamp: now - (day * 2), // 2 days ago
+      createdAt: now - (day * 2), // 2 days ago
       isPaid: true
     },
     {
       id: 'ORD-1003',
-    cafeId: 'cafe-1',
+      cafeId: 'cafe-1',
       items: [{ ...INITIAL_MENU[8], quantity: 2 }],
       totalAmount: 300,
       status: OrderStatus.CANCELLED,
       paymentMethod: PaymentMethod.CARD,
-      timestamp: now - (day * 0.5), // Today
+      createdAt: now - (day * 0.5), // Today
       isPaid: false
     }
   ];

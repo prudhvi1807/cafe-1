@@ -26,11 +26,15 @@ export const CustomerHome: React.FC = () => {
 
   const handleStartOrder = async () => {
     if (tableNumber) {
-      // Direct dine-in order
-      const order = await placeOrder(paymentMethod, 'Dine-in Guest', undefined, undefined, tableNumber);
-      if (order) {
-        setLastOrder(order);
-        setOrderComplete(true);
+      try {
+        // Direct dine-in order
+        const order = await placeOrder(paymentMethod, 'Dine-in Guest', undefined, undefined, tableNumber);
+        if (order) {
+          setLastOrder(order);
+          setOrderComplete(true);
+        }
+      } catch (error) {
+        alert("Failed to place order! If you are the admin, please check your Firebase Firestore Security Rules.");
       }
     } else {
       setShowParcelModal(true);
@@ -40,13 +44,17 @@ export const CustomerHome: React.FC = () => {
   const handleConfirmOrder = async () => {
     if (!isFormValid) return;
 
-    const order = await placeOrder(paymentMethod, 'Customer', phone, address);
-    if (order) {
-      setLastOrder(order);
-      setOrderComplete(true);
-      setShowParcelModal(false);
-      setPhone('');
-      setAddress('');
+    try {
+      const order = await placeOrder(paymentMethod, 'Customer', phone, address);
+      if (order) {
+        setLastOrder(order);
+        setOrderComplete(true);
+        setShowParcelModal(false);
+        setPhone('');
+        setAddress('');
+      }
+    } catch (error) {
+      alert("Failed to place order! If you are the admin, please check your Firebase Firestore Security Rules.");
     }
   };
 
